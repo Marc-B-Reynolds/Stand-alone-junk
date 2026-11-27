@@ -30,6 +30,15 @@ float libm(float x)    { return log1pf(x); }
 float libm_dp(float x) { return (float)log1p((double)x); }
 
 
+float goof(float x)
+{
+  float u = 1.f + x;
+
+  if (u == x) return x;
+  
+  return 0.f;
+}
+
 //────────────────────────────────────────────────────────────────────────────────────
 
 
@@ -155,6 +164,7 @@ func_entry_t func_table[] =
 {
   ENTRY(libm),
   ENTRY(libm_dp),
+  ENTRY(goof),
 };
 
 const char* func_name = "log1p";
@@ -167,6 +177,26 @@ float cr_func(float x) { return cr_log1pf(x); }
 //────────────────────────────────────────────────────────────────────────────────────
 
 // move to common.h
+
+// log1p(x) = x on [0x0p+0,0x1.6a09e6p-24] : so (x+1) == 1 is true
+
+// 
+void scan_id(void)
+{
+  uint32_t ix = 0;
+  float    r,x;
+
+  do {
+    x = f32_from_bits(++ix);
+    r = cr_func(x);
+  } while(r == x);
+
+  x = f32_from_bits(ix-1);
+  r = cr_func(x);
+  if (r != x) printf("X");
+  
+  printf("f(x) = x on [%a,%a]\n", 0.f, x);
+}
 
 void test_spot(void)
 {
@@ -190,5 +220,6 @@ void test_sanity(void)
 
 int main(int argc, char** argv)
 {
+  scan_id();
   return test_run(argc, argv);
 }
