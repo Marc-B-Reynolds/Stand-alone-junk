@@ -177,6 +177,22 @@ float cr_func(float x) { return cr_erfcf(x); }
 
 // move to common.h
 
+// f(x) = 1 up to 0x1.c5bf88p-26 (32e2dfc4)
+void scan_constant(void)
+{
+  uint32_t ix = 0;
+  float    cr;
+
+  do {
+    float x = f32_from_bits(++ix);
+    cr = cr_erfcf(x);
+  } while(cr == 1.f);
+
+  ix--;
+
+  printf("f(x) = 1 up to %a %08x\n", f32_from_bits(ix),ix);
+}
+
 void test_spot(void)
 {
 }
@@ -191,6 +207,7 @@ void test_sanity(void)
 
 int main(int argc, char** argv)
 {
+  scan_constant();
   printf("empty stub\n");
   return test_run(argc, argv);
 }

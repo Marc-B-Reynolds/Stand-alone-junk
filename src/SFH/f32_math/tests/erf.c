@@ -178,12 +178,13 @@ float cr_func(float x) { return cr_erff(x); }
 void scan(void)
 {
   uint32_t ix = 0;
-  float x,r;
+  float x,r,a;
   
   do {
     x = f32_from_bits(++ix);
     r = cr_func(x);
-  } while(r == x);
+    a = 1.12837916709551257389615890312155f*x;
+  } while(r == a);
 
   
   x = f32_from_bits(--ix);
