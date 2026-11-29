@@ -6,7 +6,7 @@
 #pragma once
 
 #pragma GCC diagnostic push
-//#pragma GCC diagnostic ignored "-Wgnu-statement-expression-from-macro-expansion"
+#pragma GCC diagnostic ignored "-Wstatic-in-inline"
 
 #ifdef __GNUC__
 # if !defined (_WIN32)
@@ -57,31 +57,65 @@ opt_barrier_float (float x)
 }
 #endif
 
-static inline uint32_t asuint(float x)     { return f32_to_bits(x);   }
-static inline float    asfloat(uint32_t x) { return f32_from_bits(x); }
+inline uint32_t asuint(float x)      { return f32_to_bits(x);   }
+inline float    asfloat(uint32_t x)  { return f32_from_bits(x); }
 
-static inline float
+inline uint64_t asuint64(double x)   { return f64_to_bits(x);   }
+inline double   asdouble(uint64_t x) { return f64_from_bits(x); }
+
+inline float
 eval_as_float(double x)
 {
   return (float)x;
 }
 
-static inline double
+inline double
 eval_as_double(double x)
 {
   return x;
 }
 
 inline float
-__math_divzerof (uint32_t sign)
+xflowf (uint32_t sign, float y)
 {
-  float y = opt_barrier_float (sign ? -1.0f : 1.0f) / 0.0f;
-  return with_errnof (y, ERANGE);
+  y = eval_as_float (opt_barrier_float (sign ? -y : y) * y);
+  return y;//with_errnof (y, ERANGE);
 }
 
 inline float
-__math_invalidf(float x)
+__math_oflowf (uint32_t sign)
+{
+  return xflowf (sign, 0x1p97f);
+}
+
+inline float
+__math_uflowf (uint32_t sign)
+{
+  return xflowf (sign, 0x1p-95f);
+}
+
+inline float
+__math_divzerof (uint32_t sign)
+{
+  float y = opt_barrier_float (sign ? -1.0f : 1.0f) / 0.0f;
+  return y;//with_errnof (y, ERANGE);
+}
+
+inline float
+__math_invalidf (float x)
 {
   float y = (x - x) / (x - x);
-  return isnan (x) ? y : with_errnof (y, EDOM);
+  return y;//isnan (x) ? y : with_errnof (y, EDOM);
+}
+
+inline float
+__math_check_uflowf (float y)
+{
+  return y; // y == 0.0f ? with_errnof (y, ERANGE) : y;
+}
+
+inline float
+__math_check_oflowf (float y)
+{
+  return y; //isinf (y) ? with_errnof (y, ERANGE) : y;
 }
