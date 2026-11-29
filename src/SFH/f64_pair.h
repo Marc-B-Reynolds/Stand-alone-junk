@@ -1,5 +1,5 @@
 // -*- coding: utf-8 -*-
-// Marc B. Reynolds, 2022-2026
+// Marc B. Reynolds, 2022-2025
 // Public Domain under http://unlicense.org, see link for details.
 
 /// This header implements two base methods of extended precision:
@@ -63,8 +63,7 @@
 static_assert(0, "unknown compiler: fill in the blanks");
 #endif
 
-
-#if defined(__GNUC__)
+#if defined(__GNUC__) || defined(__clang__)
   #define fe_noinline    __attribute__((noinline))
   #define fe_likely(x)   __builtin_expect(!!(x), 1)
   #define fe_unlikely(x) __builtin_expect(!!(x), 0)
@@ -95,6 +94,7 @@ static_assert(0, "unknown compiler: fill in the blanks");
 [^8]: *Emulation of the FMA and the correctly-rounded sum of three numbers in rounding-to-nearest floating-point arithmetic*, Graillat & Muller, 2025
        [link](https://inria.hal.science/hal-04575249v2)
 [^9]: *Emulation of 3Sum, 4Sum, the FMA and the FD2 instructions in rounded-to-nearest floating-point arithmetic*, Graillat & Muller, 2024 [link](https://hal.science/hal-04624238)
+[^10]: *Computing ab+cd and other expressions with correct rounding in binary floating-point arithmetic*, Graillat, Muller & Ogita, 2026, [link](https://hal.science/hal-05874593v1)
  */
 
 static inline uint64_t fe_to_bits(double x)     { uint64_t u; memcpy(&u, &x, 8); return u; }
@@ -879,7 +879,7 @@ static inline fe_pair_t fe_inv_dn(double x)
   // lo is computed with one Newton step
   // uiCA: 13.00 
   double h = 1.0/x;
-  double t = fma(x,h,-1.0);
+  double t = fma(x,h,-1.f);
   double l = -t*h;
   
   return fe_pair(h,l);
@@ -891,7 +891,7 @@ static inline fe_pair_t fe_inv_dh(double x)
   // lo is computed with one Halley step
   // uiCA: 13.18
   double h = 1.0/x;
-  double t = fma(x,-h,1.0);
+  double t = fma(x,-h,1.f);
   double l = h*fma(t,t,t);
   
   return fe_pair(h,l);
@@ -1302,6 +1302,20 @@ static inline double add3_bf_f64(double a, double b, double c)
 
   return(s.hi+v);
 }
+
+// test if 'x' is a midpoint
+// SEE: [10] Algorithm 6
+static inline int fe_is_midpoint(fe_pair_t x)
+{
+  static const double u  = 0x1.0p-53;  // rounding unit
+  static const double p1 = 2.0*u*u;    // φ₁ = 2u²
+  static const double p2 = 1.0-u;      // φ₂ = 1-u
+
+  double o = fma(x.lo, p1, x.lo);      // ω
+  double e = fma(o,    p2, x.hi);      // e'
+
+  return x.hi != e;
+} 
 
 
 #if !defined(FE_PAIR_IMPLEMENTATION)
@@ -1906,13 +1920,6 @@ static inline fe_pair_t fe_from_u64(uint64_t x)
 #endif
 }
 
-
-static inline fr_pair_t fr_from_u64(uint64_t x)
-{
-  return fe2fr(fe_from_u64(x));
-}
-
-
 // if conversion of hi of 'x' cannot integer overflow
 static inline int64_t fe_to_i64_i(fe_pair_t x)
 {
@@ -1951,6 +1958,12 @@ static inline _Bool fe_eq(fe_pair_t x, fe_pair_t y)
   return (x.hi == y.hi) && (x.lo == y.lo);
 }
 
+
+// gt() { return (x.hi > y.hi || (x.hi == y.hi && x.lo >  y.lo)); }
+// ge() { return (x.hi > y.hi || (x.hi == y.hi && x.lo >= y.lo)); }
+// lt() { return (x.hi < y.hi || (x.hi == y.hi && x.lo <  y.lo)); }
+// le() { return (x.hi < y.hi || (x.hi == y.hi && x.lo <= y.lo)); }
+// ne() { return (x.hi != y.hi || x.lo != y.lo); }
 
 // generics versions (dd = double-double). Nothing really here yet because
 // I'm not so sure it's an interesting thing to do. Treating double-doubles
