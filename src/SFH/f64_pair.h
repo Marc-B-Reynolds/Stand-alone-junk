@@ -1646,7 +1646,9 @@ fe_pair_t fe_add3_ddd(double a, double b, double c)
 }
 
 
-// RN(x+y) : error bound = u (correctly rounded)
+#if 0
+// RN(x+y) : error bound = u (correctly rounded to double)
+// (replaced by later paper)
 double fe_result_add(fe_pair_t x, fe_pair_t y)
 {
   // [9] algorithm 11 (FPNearestSumDW)
@@ -1672,6 +1674,33 @@ double fe_result_add(fe_pair_t x, fe_pair_t y)
 
   return σ;
 }
+#endif
+
+
+// RN(x+y) : error bound = u (correctly rounded to double)
+double fe_result_add(fe_pair_t x, fe_pair_t y)
+{
+  // [10] algorithm 9 (CR-DWPlusDW)
+  fe_pair_t s = fe_two_sum(x.hi, y.hi);        // 6 adds
+  fe_pair_t t = fe_two_sum(x.lo, y.lo);        // 6 adds
+  fe_pair_t e = fe_two_sum(s.lo, t.hi);        // 6 adds
+  fe_pair_t w = fe_fast_sum(s.hi, e.hi);       // 3 adds
+  double    v = e.lo + t.lo;                   // 1 add
+  double    z;
+
+  // rework below here to be less branchy
+  if (w.lo == 0.0 || v == 0.0)
+    z = w.hi + v;
+  else {
+    if (!fe_is_midpoint(w) || ((w.lo > 0)^(v > 0)))
+      z = w.hi;
+    else
+      z = fma(1.5,w.lo,w.hi);
+  }
+  
+  return z;
+}
+
 
 // |x| >= 2^63 or NaN
 fe_noinline int64_t fe_to_i64_slowpath(fe_pair_t x, double a)
