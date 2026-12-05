@@ -1334,6 +1334,7 @@ extern fr_pair_t fr_pow_pn(fr_pair_t x, uint64_t n);
 extern fe_triple_t fe_triple_add3_ddd(double a, double b, double c);
 extern fe_pair_t   fe_add3_ddd(double a, double b, double c);
 extern double      fe_result_add(fe_pair_t x, fe_pair_t y);
+extern double      fe_result_oadd(fe_pair_t x, fe_pair_t y);
 
 #else
 
@@ -1702,6 +1703,33 @@ double fe_result_add(fe_pair_t x, fe_pair_t y)
 }
 
 
+// 'fe_result_add' simplifed for |x| >= |y|
+double fe_result_oadd(fe_pair_t x, fe_pair_t y)
+{
+  // [10] algorithm 9 (CR-DWPlusDW) - modifed
+  // * low words magnitudes aren't guaranteed to be ordered
+  fe_pair_t s = fe_fast_sum(x.hi, y.hi);       // 3 adds
+  fe_pair_t t = fe_two_sum(x.lo, y.lo);        // 6 adds : *
+  fe_pair_t e = fe_two_sum(s.lo, t.hi);        // 6 adds
+  fe_pair_t w = fe_fast_sum(s.hi, e.hi);       // 3 adds
+  double    v = e.lo + t.lo;                   // 1 add
+  double    z;
+
+  // rework below here to be less branchy
+  if (w.lo == 0.0 || v == 0.0)
+    z = w.hi + v;
+  else {
+    if (!fe_is_midpoint(w) || ((w.lo > 0)^(v > 0)))
+      z = w.hi;
+    else
+      z = fma(1.5,w.lo,w.hi);
+  }
+  
+  return z;
+}
+
+
+
 // |x| >= 2^63 or NaN
 fe_noinline int64_t fe_to_i64_slowpath(fe_pair_t x, double a)
 {
@@ -1740,6 +1768,29 @@ static inline double fe_result_add_d(fe_pair_t x, double c)
   // expected rate to reach here: 2^-51
   return add3_slowpath_f64(s,v);
 }
+
+#if 0
+double fe_result_add_d(fe_pair_t x, double y)
+{
+  // [10] algorithm 9 (CR-DWPlusDW) modified
+  fe_pair_t s = fe_two_sum(x.hi, y);           // 6 adds
+  fe_pair_t e = fe_two_sum(s.lo, x.lo);        // 6 adds
+  fe_pair_t w = fe_fast_sum(s.hi, e.hi);       // 3 adds
+  double    z;
+
+  // rework below here to be less branchy
+  if (w.lo == 0.0 || e.lo == 0.0)
+    z = w.hi + e.lo;
+  else {
+    if (!fe_is_midpoint(w) || ((w.lo > 0)^(e.lo > 0)))
+      z = w.hi;
+    else
+      z = fma(1.5,w.lo,w.hi);
+  }
+  
+  return z;
+}
+#endif
 
 
 // RN(x+c) : given |x| > |c|
@@ -1825,7 +1876,7 @@ static inline fe_triple_t fe_triple_fma_ddd(double a, double b, double c)
 static inline double sum4_cr_f64(double a, double b, double c, double d)
 {
   // [9] algorithm 12 (Sum4)
-  // 67 adds (following fast-path)
+  // 34 adds + extra (see update fe_result_add)
   fe_pair_t x = fe_two_sum(a,b);
   fe_pair_t y = fe_two_sum(c,d);
 
