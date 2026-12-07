@@ -78,11 +78,17 @@
 // • generic macros could be simplifed when `SIMD_SPECIALIZE` is set.
 //   tricky though (total macros that need to be "call-site" expanded.
 //   humm...thinky, thinky)
-//   
+// • simd_div for integers. GCC & clang do lower div by compiler known
+//   constant reasonably.
 
 
 // marker define
 #define SFH_SIMD_H
+
+
+//════════════════════════════════════════════════════════════════════════════════════
+// internal junk should be in this section. user stuff should be all past the next
+// past the next double bars.
 
 #if defined(__GNUC__) || defined(__clang__)
 
@@ -643,7 +649,6 @@ SIMD_SMAP(SIMD_BUILD_TYPE_64,  SIMD_S64_X);
 #endif
 
 
-
 // floating point to signed integer conversion
 #define simd_convert_fi(X) ({  \
   typeof(X) _x = X;            \
@@ -1151,7 +1156,7 @@ SIMD_MAP_PEEL(SIMD_MAKE_BFUN, addsub, SIMD_FP_X);
   
 //────────────────────────────────────────────────────────────────────────────────────
 // add adjacent even/odd pairs: bottom half is 'a' and top 'b'
-// floating point types only
+// (hacky limited type expansion)
 
 // generic version
 #define simd_hadd_i(A,B) ({                 \
@@ -1164,6 +1169,7 @@ SIMD_MAP_PEEL(SIMD_MAKE_BFUN, addsub, SIMD_FP_X);
   }                                         \
   _r;                                       \
 })
+
 
 #if defined(__AVX2__)
 
@@ -1193,8 +1199,8 @@ static inline f32x2_t hadd_f32x2_v(f32x2_t a, f32x2_t b)
 #define simd_hadd simd_hadd_i
 #endif
 
-
-SIMD_MAP_PEEL(SIMD_MAKE_BFUN, hadd, SIMD_FP_X);
+// again: hacky limited type expansion
+SIMD_MAP_PEEL(SIMD_MAKE_BFUN, hadd, f32x2,f32x4,f32x8,f64x2,f64x4);
 
 
 //────────────────────────────────────────────────────────────────────────────────────
@@ -1451,8 +1457,8 @@ static inline f32x2_t fmsubadd_f32x2_v(f32x2_t a, f32x2_t b, f32x2_t c)
 // RN(ab+c)/RN(ab-c) (even/odd lanes)
 #define simd_fmaddsub(A,B,C) simd_fmsubadd(A,B,-(C))
 
-
-SIMD_MAP_PEEL(SIMD_MAKE_3FUN, fmsubadd, SIMD_FP_X);
+// hacky limited type expansion
+SIMD_MAP_PEEL(SIMD_MAKE_3FUN, fmsubadd, f32x2,f32x4,f32x8,f64x2,f64x4)
 
 //────────────────────────────────────────────────────────────────────────────────────
 
