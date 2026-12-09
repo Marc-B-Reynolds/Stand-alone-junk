@@ -737,7 +737,7 @@ static inline void f64_fast2sum(f64_pair_t* p, double a, double b)
   p->l = y;
 }
 
-// Table of f64_map_s64 & f64_map_u64 mappings
+// Table of f64_map_s64 & f64_map_u64 total order mappings
 //
 // The first maps a double precision bit representation to an
 // integer with signed ordering and the second to unsigned.
