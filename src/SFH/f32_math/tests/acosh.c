@@ -348,9 +348,6 @@ void test_sanity(void)
 
 int main(int argc, char** argv)
 {
-  printf("stub: nothing here yet\n");
-  return 0;
-
   return test_run(argc, argv);
 }
 
