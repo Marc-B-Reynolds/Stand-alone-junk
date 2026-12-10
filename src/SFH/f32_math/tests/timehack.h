@@ -199,10 +199,15 @@ void timing_test_(func_entry_t* entry, int len)
          "─────────┤"
          "\n");
 
-  while(len--) {
-    printf("│ %-18s", entry->name);
 
-    timing_run(entry->f, data);
+  // time the core-math (or whatever "reference") in addition.
+  char* name = "CR";
+  float (*func)(float) = cr_func;
+
+  do {
+    printf("│ %-18s", name);
+
+    timing_run(func, data);
     timing_gather(&stats, data);
     
     double std = sqrt(seq_stats_variance(&stats));
@@ -218,8 +223,10 @@ void timing_test_(func_entry_t* entry, int len)
     //if (gof > time_vlimit) printf(" <-- garbage timing (retry)");
     printf("\n");
 
+    name = entry->name;
+    func = entry->f;
     entry++;
-  }
+  } while(len--);
 
   printf("└───────────────────┴"
          "──────────────────────────────┴"
